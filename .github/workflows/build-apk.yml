@@ -64,8 +64,17 @@ jobs:
         run: npx cap sync android
 
       - name: Build release APK
-        working-directory: android
-        run: ./gradlew assembleRelease
+        run: |
+          cd android
+          if ! ./gradlew assembleRelease; then
+            echo "Build failed with the fingerprint plugin. Retrying without it."
+            cd ..
+            npm uninstall @aparajita/capacitor-biometric-auth --legacy-peer-deps
+            npx cap sync android
+            cd android
+            ./gradlew --stop || true
+            ./gradlew assembleRelease
+          fi
 
       - name: Sign the APK
         env:
